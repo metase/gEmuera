@@ -34,6 +34,9 @@ public partial class OptionWindow : Control
 	CheckButton pinchZoomToggle;
 	CheckButton quickFlipToggle;
 	CheckButton quickFloatingToggle;
+	// [QUICKPAD-3MODE] 设置页的面板模式入口（关闭/固定/自动）。
+	OptionButton quickPadModeOption;
+	Label quickPadModeLabel;
 	CheckButton vsyncToggle;
 	CheckButton mobileLayoutLoggingToggle;
 	CheckButton mobileLayoutPanelToggle;
@@ -401,6 +404,22 @@ public partial class OptionWindow : Control
 		quickFloatingToggle.Toggled += OnQuickFloatingToggled;
 		quickFloatingRow.AddChild(quickFloatingToggle);
 
+		// [QUICKPAD-3MODE] 面板模式：关闭 / 固定按键 / 自动。
+		// 与快捷钮的三态循环共享同一份持久化（user://settings.cfg [Display] QuickPadMode），
+		// 这里只是另一个入口——快捷钮被点到「关闭」后仍能在设置里找回来。
+		var quickPadModeRow = CreateRow(quickGroup, out quickPadModeLabel);
+		quickPadModeOption = new OptionButton();
+		quickPadModeOption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+		quickPadModeOption.CustomMinimumSize = new Vector2(120, 44);
+		quickPadModeOption.AddItem("Off");
+		quickPadModeOption.AddItem("Fixed");
+		quickPadModeOption.AddItem("Auto");
+		quickPadModeOption.Select((int)QuickButtons.ConfiguredMode);
+		quickPadModeOption.TooltipText = MultiLanguage.Get("OptionWindow.QuickPadModeHint",
+			"Off hides the panel; Fixed shows only the high-frequency keys; Auto mirrors every button on screen.");
+		quickPadModeOption.ItemSelected += OnQuickPadModeSelected;
+		quickPadModeRow.AddChild(quickPadModeOption);
+
 		// ---- Input: 滚动灵敏度 / 双指缩放 ----
 		var inputGroup = CreateGroup(content, out inputGroupTitle);
 
@@ -617,6 +636,18 @@ public partial class OptionWindow : Control
 			quickFlipLabel.Text = MultiLanguage.Get("OptionWindow.QuickFlip", "Quick Panel Flip");
 		if (quickFloatingLabel != null)
 			quickFloatingLabel.Text = MultiLanguage.Get("OptionWindow.QuickFloating", "Quick Floating Window");
+		// [QUICKPAD-3MODE] 三态选项的标签与条目文案
+		if (quickPadModeLabel != null)
+			quickPadModeLabel.Text = MultiLanguage.Get("OptionWindow.QuickPadMode", "Quick Panel Mode");
+		if (quickPadModeOption != null)
+		{
+			quickPadModeOption.SetItemText(0, MultiLanguage.Get("OptionWindow.QuickPadModeOff", "Off"));
+			quickPadModeOption.SetItemText(1, MultiLanguage.Get("OptionWindow.QuickPadModeFixed", "Fixed Keys"));
+			quickPadModeOption.SetItemText(2, MultiLanguage.Get("OptionWindow.QuickPadModeAuto", "Auto"));
+			quickPadModeOption.TooltipText = MultiLanguage.Get(
+				"OptionWindow.QuickPadModeHint",
+				"Off hides the panel; Fixed shows only the high-frequency keys; Auto mirrors every button on screen.");
+		}
 		if (quickFloatingToggle != null)
 			quickFloatingToggle.TooltipText = MultiLanguage.Get(
 				"OptionWindow.QuickFloatingHint",
@@ -783,6 +814,13 @@ public partial class OptionWindow : Control
 		quickFontSizeLabel.Text = size.ToString();
 		QuickButtons.ConfiguredFontSize = size;
 		EmueraContent.instance?.RefreshQuickButtonSettings();
+	}
+
+	// [QUICKPAD-3MODE] 设置页三态切换：写持久化后立刻按新模式下刷面板。
+	void OnQuickPadModeSelected(long index)
+	{
+		QuickButtons.ConfiguredMode = (QuickButtons.QuickPadMode)index;
+		EmueraContent.instance?.ApplyQuickPadModeFromSettings();
 	}
 
 	void OnQuickFlipToggled(bool enabled)

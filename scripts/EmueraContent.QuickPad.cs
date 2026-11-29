@@ -249,4 +249,32 @@ public partial class EmueraContent
 		quickButtons.ShowPad();
 		UpdateSystemButtonVisuals();
 	}
+
+	/// <summary>
+	/// 设置页里改了面板模式后的即时响应：失效两套内容缓存、按新模式显隐并重建。
+	/// 与快捷钮的循环路径共用同一套缓存语义，避免「设置里改了但面板没变」。
+	/// </summary>
+	public void ApplyQuickPadModeFromSettings()
+	{
+		if (quickButtons == null)
+			return;
+
+		quickFixedSignature = "";
+		quickFixedGeneration = -1;
+		quickFixedRevision = -1;
+		quickRenderedSignature = "";
+		quickRenderedGeneration = -1;
+		quickRenderedRevision = -1;
+
+		if (QuickButtons.ConfiguredMode == QuickButtons.QuickPadMode.Off)
+		{
+			quickButtons.HidePad();
+			UpdateSystemButtonVisuals();
+			return;
+		}
+
+		quickButtons.ShowPad();
+		SetLastButtonGeneration(lastButtonGeneration);
+		UpdateSystemButtonVisuals();
+	}
 }
