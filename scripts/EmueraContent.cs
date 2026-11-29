@@ -6360,17 +6360,20 @@ public partial class EmueraContent : Control
 		UpdateSystemButtonVisuals();
 	}
 
-	// Toggle quick buttons and rebuild them for the current button generation.
+	// [QUICKPAD-3MODE] 快捷钮改为三态循环：关闭 → 固定 → 自动 → 关闭。
+	// 本阶段（T1）只负责状态机与面板显隐；「固定」的内容渲染在 T2 接入，
+	// 在此之前「固定」与「自动」的面板内容一致。用户可选到「关闭」，
+	// 因此这里不再用「当前是否可见」当开关，而是以持久化模式为唯一事实源。
 	void OnQuickTogglePressed()
 	{
-		if (quickButtons.IsShow)
+		var mode = QuickButtons.CycleMode();
+		ClearQuickAutoHiddenState();
+		if (mode == QuickButtons.QuickPadMode.Off)
 		{
-			ClearQuickAutoHiddenState();
 			quickButtons.HidePad();
 		}
 		else
 		{
-			ClearQuickAutoHiddenState();
 			inputpad?.HidePad();
 			scalepad?.HidePad();
 			VirtualMouse.Active?.Disable();

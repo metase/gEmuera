@@ -63,6 +63,8 @@ public partial class QuickButtons : CanvasLayer
 	const string QuickButtonFontSizeKey = "QuickButtonFontSize";
 	const string QuickFlipKey = "QuickFlip";
 	const string QuickFloatingKey = "QuickFloating";
+	// [QUICKPAD-3MODE] 三态面板模式的持久化键（关闭/固定/自动）。
+	const string QuickPadModeKey = "QuickPadMode";
 	// 浮动面板位置语义版本；见 EnsureSettingsLoaded 的迁移说明。
 	const int FloatingDragBarHeight = 26;
 	const int DefaultQuickButtonFontSize = 12;
@@ -90,6 +92,8 @@ public partial class QuickButtons : CanvasLayer
 	static int configuredFontSize = -1;
 	static bool configuredFlip;
 	static bool configuredFloating;
+	// [QUICKPAD-3MODE] -1 = 尚未从 settings.cfg 读取（与其它静态缓存的懒加载语义一致）。
+	static int configuredPadMode = -1;
 
 	// Component interface: the panel advertises its own show/hide state changes
 	// so host scenes can react without polling. Emitted purely additively;
@@ -128,6 +132,36 @@ public partial class QuickButtons : CanvasLayer
 			configuredFontSize = Mathf.Clamp(value, MinQuickButtonFontSize, MaxQuickButtonFontSize);
 			SaveSetting(QuickButtonFontSizeKey, configuredFontSize);
 		}
+	}
+
+	// [QUICKPAD-3MODE] 面板三态：关闭 → 固定按键 → 自动（沿用现有「全部按钮」行为）。
+	// 顺序即点击顺序，点三次回到原点。默认「关闭」，让升级后的老用户不会被面板突然打扰。
+	public enum QuickPadMode { Off = 0, Fixed = 1, Auto = 2 }
+
+	/// <summary>
+	/// 当前面板模式（持久化在 user://settings.cfg [Display] QuickPadMode）。
+	/// 越界值（人工改坏配置）钳到 0..2，避免枚举转换后落到未定义分支。
+	/// </summary>
+	public static QuickPadMode ConfiguredMode
+	{
+		get
+		{
+			EnsureSettingsLoaded();
+			return (QuickPadMode)configuredPadMode;
+		}
+		set
+		{
+			configuredPadMode = Mathf.Clamp((int)value, 0, 2);
+			SaveSetting(QuickPadModeKey, configuredPadMode);
+		}
+	}
+
+	/// <summary>按「关闭 → 固定 → 自动 → 关闭」推进一格并落盘，返回新状态。</summary>
+	public static QuickPadMode CycleMode()
+	{
+		var next = (QuickPadMode)(((int)ConfiguredMode + 1) % 3);
+		ConfiguredMode = next;
+		return next;
 	}
 
 	// 面板水平翻转：默认靠右（右下角），翻转后靠左（左下角，内容不镜像）；
@@ -1571,6 +1605,12 @@ public partial class QuickButtons : CanvasLayer
 			MaxQuickButtonFontSize);
 		configuredFlip = cfg.GetValue(SettingsSection, QuickFlipKey, false).AsBool();
 		configuredFloating = cfg.GetValue(SettingsSection, QuickFloatingKey, false).AsBool();
+		// [QUICKPAD-3MODE] 必须在本函数的提前 return 之前读取：否则第二次启动会因为
+		// 「宽度/字号已加载」而跳过这里，configuredPadMode 停留在 -1，枚举越界。
+		configuredPadMode = Mathf.Clamp(
+			Mathf.RoundToInt((float)(double)cfg.GetValue(SettingsSection, QuickPadModeKey, (int)QuickPadMode.Off)),
+			0,
+			2);
 		// 位置坐标不持久化（QuickFloatingX/Y 于 2026-11-22 起停止读写）：悬浮面板
 		// 每次打开/关闭/跨方向旋转都回到当前方向的目标角，旧配置里的遗留键不再被
 		// 读取，也不删除用户配置文件中的既有键。
