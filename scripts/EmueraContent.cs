@@ -5428,6 +5428,16 @@ public partial class EmueraContent : Control
 	// currently displayed quick-button cache no longer matches.
 	public void SetLastButtonGeneration(int generation)
 	{
+		// [QUICKPAD-3MODE] 1/3 —— 关/固定两种模式走独立渲染，Auto 及其以下逻辑一行不改。
+		// T2/T3 的固定键渲染与提交分支都在 EmueraContent.QuickPad.cs 里。
+		if (QuickButtons.ConfiguredMode != QuickButtons.QuickPadMode.Auto)
+		{
+			lastButtonGeneration = generation;
+			RefreshQuickInputGate();
+			RebuildFixedQuickPad();
+			return;
+		}
+
 		bool shouldAutoShowQuick = quickAutoHiddenUntilNextButtons
 			&& quickAutoHiddenWasVisible
 			&& generation >= 0
@@ -5700,6 +5710,27 @@ public partial class EmueraContent : Control
 	// as inline console buttons.
 	public void SubmitQuickButtonInput(string input, long generation)
 	{
+		// [QUICKPAD-3MODE] 3/3 —— 固定模式：面板常驻，不调用 HideQuickUntilNextButtons。
+		// 因为不走旧的隐藏路径，就没有它顺带设置的 quickInputGate，所以这里手动补一份
+		// 「同代同帧只提交一次」的门控，否则固定键会被连点触发两次输入。
+		if (QuickButtons.ConfiguredMode == QuickButtons.QuickPadMode.Fixed)
+		{
+			// 旧代际直接忽略：绝不落到「发空输入 = 跳过」的旧路径。
+			if (generation < lastButtonGeneration)
+				return;
+			if (quickInputGateActive
+				&& quickInputGateGeneration == generation
+				&& quickInputGateRevision == displayRevision)
+				return;
+
+			quickInputGateActive = true;
+			quickInputGateGeneration = generation;
+			quickInputGateRevision = displayRevision;
+			quickInputGateTick = Time.GetTicksMsec();
+			OnButtonPressed(input, lastButtonGeneration);
+			return;
+		}
+
 		if (quickInputGateActive && quickInputGateGeneration == generation && quickInputGateRevision == displayRevision)
 			return;
 
