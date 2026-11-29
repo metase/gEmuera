@@ -44,24 +44,6 @@ public partial class EmueraContent
 		return int.TryParse(digits, out id);
 	}
 
-	// 临时诊断开关（T2 验收期定位「模式不循环」，定位完删除）。
-	static readonly bool QuickPadDebug = true;
-
-	static void QuickPadTrace(string message)
-	{
-		if (!QuickPadDebug)
-			return;
-		try
-		{
-			string path = ProjectSettings.GlobalizePath("user://quickpad_debug.log");
-			System.IO.File.AppendAllText(path,
-				System.DateTime.Now.ToString("HH:mm:ss.fff") + "  " + message + System.Environment.NewLine);
-		}
-		catch
-		{
-			// 诊断写盘失败不影响功能
-		}
-	}
 
 	// 固定模式的渲染签名与代际缓存（与 Auto 模式的 quickRendered* 分离，互不干扰）。
 	string quickFixedSignature = "";
@@ -132,8 +114,7 @@ public partial class EmueraContent
 			quickButtons.EndBatch();
 		}
 
-		QuickPadTrace("RebuildFixed uid=" + lastButtonGeneration + " count=" + picked.Count
-			+ " sig=" + signature.GetHashCode());
+
 
 		quickFixedSignature = signature;
 		quickFixedGeneration = lastButtonGeneration;
@@ -148,11 +129,9 @@ public partial class EmueraContent
 		var seenIds = new HashSet<int>();
 
 		var groups = CollectCurrentGenerationQuickButtonGroups();
-		int scanned = 0;
 		for (int g = 0; g < groups.Count; g++)
 		{
 			var buttons = groups[g].buttons;
-			scanned += buttons.Count;
 			for (int i = 0; i < buttons.Count; i++)
 			{
 				string caption = buttons[i].text;
@@ -179,22 +158,11 @@ public partial class EmueraContent
 
 		// 按固定编号顺序排序，保证按钮位置稳定。
 		picked.Sort((a, b) => FixedQuickRank(a.text).CompareTo(FixedQuickRank(b.text)));
-		QuickPadTrace("scan groups=" + groups.Count + " buttons=" + scanned + " picked=" + picked.Count
-			+ " captions=" + DescribeCaptions(groups));
+
 		return picked;
 	}
 
-	/// <summary>诊断用：把当前代际里扫描到的 caption 拼成一行（定位「认不到编号」时用）。</summary>
-	static string DescribeCaptions(List<(int lineNo, List<(string text, Godot.Color color, string code)> buttons)> groups)
-	{
-		if (!QuickPadDebug)
-			return "";
-		var sb = new StringBuilder();
-		for (int g = 0; g < groups.Count && sb.Length < 600; g++)
-			for (int i = 0; i < groups[g].buttons.Count; i++)
-				sb.Append('«').Append(groups[g].buttons[i].text).Append('»');
-		return sb.ToString();
-	}
+
 
 	/// <summary>caption → 固定编号的序号；认不出时排到最后（正常不会发生）。</summary>
 	static int FixedQuickRank(string caption)

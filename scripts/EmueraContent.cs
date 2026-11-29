@@ -6398,7 +6398,6 @@ public partial class EmueraContent : Control
 	void OnQuickTogglePressed()
 	{
 		var mode = QuickButtons.CycleMode();
-		QuickPadTrace("toggle -> " + mode);
 		ClearQuickAutoHiddenState();
 		// 模式切换必须让【两个】模式的内容缓存都失效：面板此刻装的是上一个模式的按钮，
 		// 而签名缓存只回答「同一模式内内容有没有变」，察觉不到内容来源换了。

@@ -64,8 +64,7 @@ public partial class EmueraContent
 
 		float saved = (float)(double)cfg.GetValue(ScaleMemorySection, key, 1.0);
 		saved = ClampContentScale(saved);
-		QuickPadTrace("[SCALE] restore key=" + key + " saved=" + saved.ToString("0.###")
-			+ " current=" + contentScale.ToString("0.###") + " userAdjusted=" + contentScaleUserAdjusted);
+
 
 		// 已经是用户手动设过的同一比例时不重复应用（避免打断当前交互）。
 		if (contentScaleUserAdjusted && Mathf.Abs(saved - contentScale) < ScaleMemoryEpsilon)
