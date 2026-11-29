@@ -41,18 +41,20 @@ public partial class EmueraContent
 	}
 
 	/// <summary>
-	/// 读取本游戏的记忆比例并应用（只尝试一次）。由 _Ready 通过 CallDeferred 触发，
-	/// 保证在布局就绪之后执行，避免被后续的自动 fit 覆盖。
+	/// 每次进入游戏后<b>轮询一次</b>恢复逻辑：Program.ExeDir 要等核心装载游戏才就绪，
+	/// 在 _Ready 里取不到目录名（2026-11-29 实测：settings.cfg 已写入但重启不恢复）。
+	/// 拿到目录名并尝试过一次后就置 attempted，不再轮询。
 	/// </summary>
-	public void RestoreSavedContentScale()
+	public void TickContentScaleRestore()
 	{
 		if (contentScaleRestoreAttempted)
 			return;
-		contentScaleRestoreAttempted = true;
 
 		string key = CurrentGameScaleKey();
 		if (key.Length == 0)
-			return;
+			return;                        // 游戏目录还没就绪，下一帧再试
+
+		contentScaleRestoreAttempted = true;
 
 		var cfg = new ConfigFile();
 		if (cfg.Load(ScaleMemoryPath) != Error.Ok)
@@ -62,8 +64,10 @@ public partial class EmueraContent
 
 		float saved = (float)(double)cfg.GetValue(ScaleMemorySection, key, 1.0);
 		saved = ClampContentScale(saved);
+		QuickPadTrace("[SCALE] restore key=" + key + " saved=" + saved.ToString("0.###")
+			+ " current=" + contentScale.ToString("0.###") + " userAdjusted=" + contentScaleUserAdjusted);
 
-		// 已经是用户手动设过的比例（例如同一进程内切换游戏前设过）时不覆盖。
+		// 已经是用户手动设过的同一比例时不重复应用（避免打断当前交互）。
 		if (contentScaleUserAdjusted && Mathf.Abs(saved - contentScale) < ScaleMemoryEpsilon)
 			return;
 
@@ -72,6 +76,12 @@ public partial class EmueraContent
 		contentScaleUserAdjusted = true;
 		ApplyContentScaleTransform();
 		lastSavedContentScale = contentScale;
+	}
+
+	/// <summary>兼容入口：立即尝试一次恢复（供外部显式调用）。</summary>
+	public void RestoreSavedContentScale()
+	{
+		TickContentScaleRestore();
 	}
 
 	/// <summary>把当前比例写进记忆（force=true 用于离散操作，false 用于捏合节流）。</summary>

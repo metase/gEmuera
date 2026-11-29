@@ -1213,10 +1213,6 @@ public partial class EmueraContent : Control
 		// Keep one-time MultiLanguage texts (msgBox buttons, in-process banner,
 		// input/scalepad buttons) in sync with the selected language.
 		MultiLanguage.LanguageChanged += RefreshUiTexts;
-
-		// 按游戏恢复上次的画幅缩放（deferred：等首轮布局与自动 fit 都跑完再覆盖，
-		// 否则移动端会被 fit 立刻改回去）。详见 EmueraContent.ContentScaleMemory.cs。
-		CallDeferred(nameof(RestoreSavedContentScale));
 	}
 
 	// Re-read every cached UI text driven by MultiLanguage.Get. Idempotent: safe
@@ -6782,6 +6778,9 @@ public partial class EmueraContent : Control
 	public override void _Process(double delta)
 	{
 		TrimUnboundedCaches();
+		// 按游戏恢复画幅缩放：放在每帧轮询里而不是 _Ready，因为 Program.ExeDir 要等
+		// 核心开始加载游戏才就绪；_Ready 时取不到目录名。首次成功恢复后自行停止轮询。
+		TickContentScaleRestore();
 		ProcessPendingMobileViewportPolicy();
 		ProcessPendingFontSize();
 		AnimatedWebpSpriteFrames.ProcessPendingFrameUploads(OS.HasFeature("mobile"));
