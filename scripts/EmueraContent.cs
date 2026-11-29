@@ -6410,6 +6410,8 @@ public partial class EmueraContent : Control
 		quickRenderedSignature = "";
 		quickRenderedGeneration = -1;
 		quickRenderedRevision = -1;
+		// 设置窗若正开着，同步它的三态下拉（面板模式主要靠快捷钮循环切换）。
+		optionWindow?.SyncQuickPadModeFromSettings();
 		if (mode == QuickButtons.QuickPadMode.Off)
 		{
 			quickButtons.HidePad();
