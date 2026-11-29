@@ -698,23 +698,9 @@ public partial class OptionWindow : Control
 	public void ShowPopup()
 	{
 		SyncFontSizeFromCore();
-		// [QUICKPAD-3MODE] 打开设置时把三态下拉同步到当前持久化值：
-		// 面板模式主要是靠游戏内「快捷」图标循环切换的，设置窗里的控件只在建窗时
-		// Select 过一次，不刷新就会一直显示旧值（2026-11-29 用户反馈）。
-		SyncQuickPadModeFromSettings();
 		popup.PopupCentered();
 		CallDeferred(nameof(ClampPopupToSafeArea));
 		EmitSignal(SignalName.PopupOpened);
-	}
-
-	/// <summary>[QUICKPAD-3MODE] 把三态下拉同步到当前持久化模式（供打开设置/外部切换后调用）。</summary>
-	public void SyncQuickPadModeFromSettings()
-	{
-		if (quickPadModeOption == null)
-			return;
-		int index = (int)QuickButtons.ConfiguredMode;
-		if (quickPadModeOption.Selected != index)
-			quickPadModeOption.Select(index);
 	}
 
 	void ClampPopupToSafeArea()
