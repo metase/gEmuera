@@ -1213,6 +1213,10 @@ public partial class EmueraContent : Control
 		// Keep one-time MultiLanguage texts (msgBox buttons, in-process banner,
 		// input/scalepad buttons) in sync with the selected language.
 		MultiLanguage.LanguageChanged += RefreshUiTexts;
+
+		// 按游戏恢复上次的画幅缩放（deferred：等首轮布局与自动 fit 都跑完再覆盖，
+		// 否则移动端会被 fit 立刻改回去）。详见 EmueraContent.ContentScaleMemory.cs。
+		CallDeferred(nameof(RestoreSavedContentScale));
 	}
 
 	// Re-read every cached UI text driven by MultiLanguage.Get. Idempotent: safe
@@ -6690,6 +6694,8 @@ public partial class EmueraContent : Control
 			SetContentScaleKeepingFocus(scale, scrollContainer.GetGlobalRect().GetCenter(), false, true);
 		else
 			SetContentScale(scale, false, true);
+		// 菜单滑块的离散操作：立即记进本游戏的缩放记忆。
+		PersistContentScale(contentScale, true);
 	}
 
 	public float ContentScale => contentScale;
@@ -6711,6 +6717,8 @@ public partial class EmueraContent : Control
 	{
 		contentScale = ClampContentScale(scale);
 		scalepad?.SyncScale(contentScale);
+		// 双指捏合是逐帧事件，这里只做节流记录（详见 ContentScaleMemory 的注释）。
+		PersistContentScale(contentScale, false);
 		if (scrollContainer == null)
 			return;
 
